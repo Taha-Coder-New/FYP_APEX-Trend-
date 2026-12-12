@@ -1,0 +1,10 @@
+Flask
+flask-cors
+Flask-Mail
+mysql-connector-python
+itsdangerous
+requests
+beautifulsoup4
+numpy
+scikit-learn
+joblib

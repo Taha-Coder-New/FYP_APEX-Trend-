@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Trend$ | Watchlist</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+    <section class="page-header">
+        <h1>My watchlist</h1>
+        <p>Private to your account. Other users cannot see these symbols.</p>
+    </section>
+
+    <section id="notLoggedIn" style="display:none;">
+        <div class="auth-section">
+            <div class="auth-container" style="text-align:center;">
+                <h2>Login required</h2>
+                <p class="auth-subtitle">The watchlist tab only appears after you sign in.</p>
+                <a href="auth.html" class="btn">Login / Register</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="watchlistContent" class="watchlist-content" style="display:none;">
+        <div class="watchlist-add">
+            <h2>Add a listing</h2>
+            <div class="watchlist-add-controls">
+                <select id="addStockSelect"></select>
+                <button class="btn" onclick="addToWatchlist()">Add to my watchlist</button>
+            </div>
+            <p id="addMessage" class="auth-message"></p>
+        </div>
+        <div class="watchlist-board">
+            <div class="watchlist-table-section">
+                <h2>Your saved stocks</h2>
+                <div id="watchlistEmpty" style="display:none;">
+                    <p class="source-note">Your watchlist is empty.</p>
+                </div>
+                <div class="table-wrap">
+                <table id="watchlistTable" class="equal-table" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Symbol</th>
+                            <th>Current price</th>
+                            <th>Change</th>
+                            <th>Added</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="watchlistBody"></tbody>
+                </table>
+                </div>
+            </div>
+            <aside class="watch-sidebar" id="symbolDetails">
+                <h2>Details</h2>
+                <div id="symbolDetailsBody">
+                    <p class="source-note">Select a symbol in your watchlist for price, volume, and key stats.</p>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <datalist id="stockList"></datalist>
+    <script src="js/config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/livedata.js"></script>
+    <script src="js/ticker.js"></script>
+    <script src="js/watchlist.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+Open this project AFTER Flask is running.
+
+1. Start MySQL in XAMPP.
+2. First time only: in phpMyAdmin, import schema.sql.
+3. In this folder:
+   pip install -r requirements.txt
+   python app.py
+   Leave that window open. You should see: Running on http://127.0.0.1:5000
+4. In the browser open EXACTLY:
+   http://127.0.0.1:5000/
+
+Do not double-click index.html.
+Do not use a random Live Server port if you can avoid it — Flask already serves the site.
+
+If the yellow bar appears, read the new message:
+- "Cannot reach Flask" = app.py is not running, or you opened the wrong URL.
+- A PSX / timeout message = Flask is fine, the Data Portal request failed (retry in a few seconds).

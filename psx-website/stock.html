@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Trend$ | Stock</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+</head>
+<body>
+    <div id="statusBanner" class="banner"></div>
+
+    <section class="quote-header">
+        <div>
+            <p class="quote-kicker">Pakistan Stock Exchange</p>
+            <h1 id="quoteSymbol">--</h1>
+            <p class="quote-name" id="quoteName">Loading company...</p>
+        </div>
+        <div class="quote-price-box">
+            <p class="price" id="quotePrice">--</p>
+            <p class="change" id="quoteChange">--</p>
+        </div>
+    </section>
+
+    <section class="stock-grid">
+        <article class="chart-card">
+            <div class="chart-toolbar">
+                <h2>Price chart</h2>
+            </div>
+            <div id="priceChart" class="apex-box"></div>
+            <div class="range-bar" id="priceRange" role="tablist" aria-label="Chart range"></div>
+        </article>
+
+        <aside class="info-card" id="companyCard">
+            <div class="info-scroll">
+                <h2>Company info</h2>
+                <dl id="companyStats"></dl>
+                <p class="profile-text" id="companyProfile"></p>
+                <a id="companyLink" class="btn" target="_blank" rel="noopener">Open on PSX</a>
+                <div class="symbol-details" id="symbolDetails">
+                    <h2>Details</h2>
+                    <div id="symbolDetailsBody">
+                        <p class="source-note">Loading snapshot...</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <section class="chart-card prediction-card">
+        <div class="chart-toolbar">
+            <div>
+                <h2>Linear Regression prediction</h2>
+                <p class="source-note">No login required. The model trains on this page for guests and members.</p>
+            </div>
+            <div class="chart-toolbar-actions">
+                <select id="predictPeriod">
+                    <option value="1m">1 Month</option>
+                    <option value="3m">3 Months</option>
+                    <option value="6m">6 Months</option>
+                    <option value="1y" selected>1 Year</option>
+                    <option value="2y">2 Years</option>
+                </select>
+                <button class="btn" id="predictBtn" type="button">Train & predict</button>
+            </div>
+        </div>
+        <div id="predictMetrics" class="predict-metrics"></div>
+        <div id="predictChart" class="apex-box"></div>
+        <p class="disclaimer">Statistical model only. Not financial advice.</p>
+    </section>
+
+    <section class="chart-card ratings-card">
+        <h2>Sentiment</h2>
+        <p class="source-note">Technical and analyst ratings from TradingView for this PSX symbol.</p>
+        <div class="ratings-grid">
+            <article class="rating-panel" id="technicalRating">Loading technical rating...</article>
+            <article class="rating-panel" id="analystRating">Loading analyst rating...</article>
+        </div>
+    </section>
+
+    <section class="chart-card news-card">
+        <h2>Top Stories</h2>
+        <p class="source-note">TradingView timeline widget for this PSX symbol.</p>
+        <div id="tvNews" class="tv-news"></div>
+    </section>
+
+    <datalist id="stockList"></datalist>
+    <script src="js/config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/livedata.js"></script>
+    <script src="js/ticker.js"></script>
+    <script src="js/stock.js"></script>
+</body>
+</html>

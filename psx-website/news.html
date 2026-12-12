@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Trend$ | News</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="statusBanner" class="banner"></div>
+    <section class="page-header">
+        <h1>PSX news desk</h1>
+        <p>Headlines, critic tone, analyst consensus, and today’s trend for major listings.</p>
+    </section>
+
+    <section class="search-section news-search">
+        <p class="source-note" id="newsSource">Loading market coverage...</p>
+        <div class="news-search-row">
+            <input list="stockList" id="newsSymbol" placeholder="Look up a symbol, e.g. HBL or LUCK">
+            <button class="btn" id="newsLookupBtn" type="button">Show this stock</button>
+        </div>
+    </section>
+
+    <section class="news-market">
+        <h2>Market headlines</h2>
+        <p class="source-note">Essential KSE-100 and PSX coverage from Google News.</p>
+        <div id="marketHeadlines" class="market-headline-list">Loading market headlines...</div>
+    </section>
+
+    <section class="news-desk">
+        <h2>By stock</h2>
+        <p class="source-note">Each card combines live PSX tape, TradingView ratings, and recent press.</p>
+        <div id="newsDesk" class="news-desk-list">Loading stock news...</div>
+    </section>
+
+    <datalist id="stockList"></datalist>
+    <script src="js/config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/livedata.js"></script>
+    <script src="js/ticker.js"></script>
+    <script src="js/news.js"></script>
+</body>
+</html>

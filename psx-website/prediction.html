@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Trend$ | Predict</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="statusBanner" class="banner"></div>
+    <section class="page-header">
+        <h1>Trained Linear Regression</h1>
+        <p>The server fits scikit-learn LinearRegression on historical .KA closes, then predicts the next close.</p>
+    </section>
+
+    <section class="prediction-controls">
+        <div class="control-group">
+            <label>PSX symbol</label>
+            <input list="stockList" id="stockSelect" placeholder="Type HBL, OGDC, LUCK...">
+            <datalist id="stockList"></datalist>
+        </div>
+        <div class="control-group">
+            <label>Training window</label>
+            <select id="timePeriod">
+                <option value="1m">1 Month</option>
+                <option value="3m">3 Months</option>
+                <option value="6m">6 Months</option>
+                <option value="1y" selected>1 Year</option>
+                <option value="2y">2 Years</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label>&nbsp;</label>
+            <button class="btn" id="predictBtn" onclick="runPrediction()">Train model & predict</button>
+        </div>
+    </section>
+
+    <section class="chart-section">
+        <div class="chart-container">
+            <canvas id="stockChart"></canvas>
+        </div>
+    </section>
+
+    <section class="prediction-result" id="predictionResult" style="display:none;">
+        <div class="result-card">
+            <h2>Model result</h2>
+            <p id="modelMeta"></p>
+            <div class="result-value">
+                <span>Next-day predicted close</span>
+                <strong id="predictedPrice" class="positive">--</strong>
+            </div>
+            <div class="result-value">
+                <span>Trend vs last close</span>
+                <strong id="trendDirection">--</strong>
+            </div>
+            <p class="disclaimer">This is a statistical model trained on past prices. It can be wrong and is not investment advice.</p>
+        </div>
+    </section>
+
+    <datalist id="stockList"></datalist>
+    <script src="js/config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/livedata.js"></script>
+    <script src="js/ticker.js"></script>
+    <script src="js/prediction.js"></script>
+</body>
+</html>

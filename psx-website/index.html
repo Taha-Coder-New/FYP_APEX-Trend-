@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Trend$ | Home</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="statusBanner" class="banner"></div>
+    <section class="hero">
+        <h1>Pakistan Stock Exchange, live</h1>
+        <p>Near-real-time listings from the official PSX Data Portal, with a trained Linear Regression model for next-day closes.</p>
+        <a href="stocks.html" class="btn">View all listings</a>
+    </section>
+
+    <section class="market-summary">
+        <h2>Market summary</h2>
+        <p class="source-note" id="sourceNote">Loading KSE indices from PSX...</p>
+        <div class="summary-cards">
+            <div class="card">
+                <h3>KSE-100</h3>
+                <p class="price">--</p>
+                <p class="change">Loading...</p>
+            </div>
+            <div class="card">
+                <h3>KSE-30</h3>
+                <p class="price">--</p>
+                <p class="change">Loading...</p>
+            </div>
+            <div class="card">
+                <h3>KMI-30</h3>
+                <p class="price">--</p>
+                <p class="change">Loading...</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="top-stocks">
+        <h2>KSE-100 snapshot</h2>
+        <p class="source-note">Actively traded names from the KSE-100 (not penny or suspended scrips).</p>
+        <div class="table-wrap">
+        <table id="stocksTable" class="equal-table home-table">
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Price (PKR)</th>
+                    <th>Change</th>
+                    <th>High</th>
+                    <th>Low</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="5">Loading live PSX listings...</td></tr>
+            </tbody>
+        </table>
+        </div>
+    </section>
+
+    <datalist id="stockList"></datalist>
+    <script src="js/config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/livedata.js"></script>
+    <script src="js/ticker.js"></script>
+</body>
+</html>

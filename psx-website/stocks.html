@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Trend$ | Stocks</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="statusBanner" class="banner"></div>
+    <section class="page-header">
+        <h1>All PSX listings</h1>
+        <p>Full board from the official Data Portal screener, refreshed about every 20 seconds on the server.</p>
+    </section>
+
+    <section class="search-section">
+        <p class="source-note" id="sourceNote">Loading listings...</p>
+        <input type="text" id="searchInput" placeholder="Search symbol..." onkeyup="searchStocks()">
+    </section>
+
+    <section class="top-stocks">
+        <div class="table-wrap">
+            <table id="stocksTable" class="equal-table stocks-table">
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Price (PKR)</th>
+                        <th>Change</th>
+                        <th>High</th>
+                        <th>Low</th>
+                        <th>Market cap</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="6">Loading live PSX listings...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <datalist id="stockList"></datalist>
+    <script src="js/config.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/livedata.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/ticker.js"></script>
+</body>
+</html>
