@@ -175,7 +175,6 @@ function renderStockRows(stocks, includeExtras) {
 
 async function loadLiveStocks() {
     const tbody = document.querySelector("#stocksTable tbody");
-    if (!tbody) return;
     try {
         const payload = await fetchJson("/stocks");
         const stocks = payload.stocks || payload;

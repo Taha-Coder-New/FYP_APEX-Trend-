@@ -1,7 +1,7 @@
 from flask import Flask, jsonify, request, session, send_from_directory
 from flask_cors import CORS
 from flask_mail import Mail, Message
-import hashlib
+from werkzeug.security import generate_password_hash, check_password_hash
 import os
 import re
 import mysql.connector
@@ -12,13 +12,17 @@ from news_desk import fetch_news_desk
 from psx_client import fetch_company, fetch_history, fetch_indices, fetch_snapshot, fetch_tv_ratings
 
 app = Flask(__name__, static_folder=".", static_url_path="")
-app.secret_key = os.environ.get("APEX_SECRET", "apextrends_secret_key_2024")
+app.secret_key = os.environ.get("APEX_SECRET") or os.urandom(24).hex()
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "")
 CORS(
     app,
-    origins=re.compile(r"^(http://(localhost|127\.0\.0\.1)(:\d+)?|null)$"),
+    origins=[re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$")] + ([FRONTEND_URL] if FRONTEND_URL else []),
     supports_credentials=True,
 )
+if FRONTEND_URL:
+    app.config["SESSION_COOKIE_SAMESITE"] = "None"
+    app.config["SESSION_COOKIE_SECURE"] = True
 
 app.config["MAIL_SERVER"] = "smtp.gmail.com"
 app.config["MAIL_PORT"] = 587
@@ -33,22 +37,16 @@ MA_PERIODS = {"1m": 7, "3m": 14, "6m": 20, "ytd": 20, "1y": 50, "2y": 100, "5y":
 
 def get_db():
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password=os.environ.get("MYSQL_PASSWORD", ""),
-        database="apextrends",
+        host=os.environ.get("DB_HOST", "localhost"),
+        port=int(os.environ.get("DB_PORT", "3306")),
+        user=os.environ.get("DB_USER", "root"),
+        password=os.environ.get("DB_PASSWORD", os.environ.get("MYSQL_PASSWORD", "")),
+        database=os.environ.get("DB_NAME", "apextrends"),
     )
 
 
 def current_user_id():
-    if session.get("user_id"):
-        return session["user_id"]
-    data = request.get_json(silent=True) or {}
-    raw = request.args.get("user_id") or data.get("user_id")
-    try:
-        return int(raw) if raw not in (None, "") else None
-    except (TypeError, ValueError):
-        return None
+    return session.get("user_id")
 
 
 def login_required_user():
@@ -190,7 +188,7 @@ def register():
         password = data.get("password") or ""
         if not name or not email or not password:
             return jsonify({"success": False, "message": "Please fill in all fields!"})
-        hashed = hashlib.sha256(password.encode()).hexdigest()
+        hashed = generate_password_hash(password)
         db = get_db()
         cursor = db.cursor()
         cursor.execute(
@@ -213,17 +211,16 @@ def login():
         data = request.get_json() or {}
         email = (data.get("email") or "").strip()
         password = data.get("password") or ""
-        hashed = hashlib.sha256(password.encode()).hexdigest()
         db = get_db()
         cursor = db.cursor(dictionary=True)
         cursor.execute(
-            "SELECT * FROM users WHERE email=%s AND password=%s",
-            (email, hashed),
+            "SELECT * FROM users WHERE email=%s",
+            (email,),
         )
         user = cursor.fetchone()
         cursor.close()
         db.close()
-        if not user:
+        if not user or not check_password_hash(user["password"], password):
             return jsonify({"success": False, "message": "Invalid email or password!"})
         session["user_id"] = user["id"]
         session["user_name"] = user["name"]
@@ -272,7 +269,7 @@ def forgot_password():
         db.commit()
         cursor.close()
         db.close()
-        reset_link = f"http://127.0.0.1:5000/reset-password.html?token={token}"
+        reset_link = f"{os.environ.get('APP_URL', 'http://127.0.0.1:5000')}/reset-password.html?token={token}"
         msg = Message(
             "Password Reset - Apex Trend$",
             sender=mail_user,
@@ -290,7 +287,7 @@ def reset_password():
     try:
         data = request.get_json() or {}
         token = data.get("token")
-        new_password = hashlib.sha256((data.get("password") or "").encode()).hexdigest()
+        new_password = generate_password_hash(data.get("password") or "")
         email = serializer.loads(token, salt="password-reset", max_age=3600)
         db = get_db()
         cursor = db.cursor()
@@ -375,4 +372,4 @@ def remove_watchlist():
 
 if __name__ == "__main__":
     print("Open the website at http://127.0.0.1:5000/  (keep this window open)")
-    app.run(debug=True, host="127.0.0.1", port=5000)
+    app.run(debug=os.environ.get("APEX_DEBUG", "1") == "1", host="127.0.0.1", port=5000)

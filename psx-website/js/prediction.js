@@ -105,4 +105,5 @@ document.addEventListener("DOMContentLoaded", () => {
     const stock = params.get("stock");
     const input = document.getElementById("stockSelect");
     if (stock && input) input.value = stock;
+        if (stock) runPrediction();
 });

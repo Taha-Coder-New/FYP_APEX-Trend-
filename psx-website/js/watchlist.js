@@ -80,10 +80,15 @@ async function loadWatchlist() {
 
 async function addToWatchlist() {
     const select = document.getElementById("addStockSelect");
-    const symbol = select.value;
+    const symbol = select.value.trim().toUpperCase();
     const msg = document.getElementById("addMessage");
     if (!symbol) {
         msg.textContent = "Please select a stock!";
+        msg.className = "auth-message error";
+        return;
+    }
+        if (!(window.__allStocks || []).some((s) => s.symbol === symbol)) {
+        msg.textContent = "Unknown symbol. Pick one from the suggestions.";
         msg.className = "auth-message error";
         return;
     }
@@ -101,7 +106,7 @@ async function addToWatchlist() {
         const data = await response.json();
         msg.textContent = data.message || (data.success ? "Added" : "Could not add");
         msg.className = data.success ? "auth-message success" : "auth-message error";
-        if (data.success) loadWatchlist();
+        if (data.success) { select.value = ""; loadWatchlist(); }
     } catch (error) {
         msg.textContent = "Error adding stock.";
         msg.className = "auth-message error";
@@ -122,7 +127,7 @@ async function removeFromWatchlist(symbol) {
 }
 
 function viewPrediction(symbol) {
-    window.location.href = "stock.html?symbol=" + encodeURIComponent(symbol);
+    window.location.href = "prediction.html?stock=" + encodeURIComponent(symbol);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

@@ -163,7 +163,9 @@ iframe { max-width: 100%; }
 .search-section { text-align: center; }
 .search-section input,
 .control-group select,
+.control-group input,
 .watchlist-add-controls select,
+.watchlist-add-controls input,
 .form-group input {
     padding: 11px 14px;
     border: 1px solid var(--line);
@@ -235,6 +237,28 @@ tbody tr:hover { background: var(--green-soft); }
 
 .control-group { display: flex; flex-direction: column; gap: 6px; }
 .control-group label { color: var(--muted); font-size: 13px; font-weight: 600; }
+
+.prediction-controls {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(18, 50, 77, 0.06);
+    max-width: 860px;
+    margin: 28px auto 0;
+    padding: 22px 30px;
+}
+.prediction-controls .control-group label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.control-group input:focus,
+.control-group select:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(11, 122, 62, 0.15);
+}
+.prediction-controls .btn { padding: 12px 28px; }
 
 .chart-container {
     background: #fff;

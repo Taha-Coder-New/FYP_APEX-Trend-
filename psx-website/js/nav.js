@@ -70,3 +70,16 @@ function renderNav() {
 }
 
 document.addEventListener("DOMContentLoaded", renderNav);
+
+document.addEventListener("DOMContentLoaded", async () => {
+    if (!localStorage.getItem("user_name")) return;
+    try {
+        const res = await fetch(apiUrl("/me"), { credentials: "include" });
+        const me = await res.json();
+        if (!me.logged_in) {
+            localStorage.removeItem("user_name");
+            localStorage.removeItem("user_id");
+            window.location.reload();
+        }
+    } catch (e) { /* server unreachable: leave things as they are */ }
+});
