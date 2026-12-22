@@ -1,4 +1,6 @@
-let API_BASE = window.location.port === "5000" ? "" : "http://127.0.0.1:5000";
+let API_BASE = window.location.protocol.startsWith("http") && window.location.port !== "5500"
+    ? ""
+    : "http://127.0.0.1:5000";
 
 function apiUrl(path) {
     if (!path.startsWith("/")) path = "/" + path;
@@ -7,7 +9,7 @@ function apiUrl(path) {
 
 async function resolveApiBase() {
     const candidates = [];
-    if (window.location.port === "5000") {
+    if (window.location.protocol.startsWith("http")) {
         candidates.push("");
     }
     candidates.push("http://127.0.0.1:5000", "http://localhost:5000");
@@ -22,6 +24,6 @@ async function resolveApiBase() {
             /* try next */
         }
     }
-    API_BASE = "http://127.0.0.1:5000";
+    API_BASE = "";
     return API_BASE;
 }
