@@ -333,6 +333,8 @@ tbody tr:hover { background: var(--green-soft); }
 }
 
 .ticker-label {
+    position: relative;
+    z-index: 2;
     font-size: 11px;
     font-weight: 800;
     background: #19c37d;
@@ -342,12 +344,25 @@ tbody tr:hover { background: var(--green-soft); }
     flex-shrink: 0;
 }
 
+.ticker-label::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: -12px;
+    bottom: -12px;
+    width: 14px;
+    background: #0b3d24;
+}
+
 .ticker-track {
+    position: relative;
+    z-index: 1;
     display: flex;
     gap: 28px;
     white-space: nowrap;
     animation: ticker-move 42s linear infinite;
     flex: 1;
+    min-width: 0;
 }
 
 .ticker-track:hover { animation-play-state: paused; }
@@ -366,7 +381,9 @@ tbody tr:hover { background: var(--green-soft); }
 .ticker-loading { color: #cfe8d8; font-size: 13px; }
 
 .ticker-edit, .ticker-ghost {
-    background: transparent;
+    position: relative;
+    z-index: 2;
+    background: #0b3d24;
     color: #fff;
     border: 1px solid #3d7a58;
     padding: 5px 10px;
