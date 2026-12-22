@@ -36,13 +36,17 @@ MA_PERIODS = {"1m": 7, "3m": 14, "6m": 20, "ytd": 20, "1y": 50, "2y": 100, "5y":
 
 
 def get_db():
-    return mysql.connector.connect(
-        host=os.environ.get("DB_HOST", "localhost"),
-        port=int(os.environ.get("DB_PORT", "3306")),
-        user=os.environ.get("DB_USER", "root"),
-        password=os.environ.get("DB_PASSWORD", os.environ.get("MYSQL_PASSWORD", "")),
-        database=os.environ.get("DB_NAME", "apextrends"),
-    )
+    host = os.environ.get("DB_HOST", "localhost")
+    config = {
+        "host": host,
+        "port": int(os.environ.get("DB_PORT", "3306")),
+        "user": os.environ.get("DB_USER", "root"),
+        "password": os.environ.get("DB_PASSWORD", os.environ.get("MYSQL_PASSWORD", "")),
+        "database": os.environ.get("DB_NAME", "apextrends"),
+    }
+    if host not in ("localhost", "127.0.0.1"):
+        config["ssl_disabled"] = False
+    return mysql.connector.connect(**config)
 
 
 def current_user_id():
