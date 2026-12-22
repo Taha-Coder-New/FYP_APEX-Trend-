@@ -12,6 +12,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from bs4 import BeautifulSoup
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 PSX_BASE = "https://dps.psx.com.pk"
 YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}"
@@ -26,10 +28,48 @@ HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
 }
 
-SESSION = requests.Session()
-SESSION.headers.update(HEADERS)
+
+def _build_session() -> requests.Session:
+    session = requests.Session()
+    session.headers.update(HEADERS)
+    retry = Retry(
+        total=2,
+        connect=2,
+        read=2,
+        backoff_factor=0.3,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["GET"],
+    )
+    adapter = HTTPAdapter(pool_connections=12, pool_maxsize=12, max_retries=retry)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+SESSION = _build_session()
+
+
+def _http_get(url: str, params=None, timeout: int = 20) -> requests.Response:
+    """Fetch URL with automatic fresh-socket retry when upstream closes keep-alive."""
+    last_exc = None
+    for attempt in range(3):
+        try:
+            if attempt == 0:
+                response = SESSION.get(url, params=params, timeout=timeout)
+            else:
+                fresh_headers = {**HEADERS, "Connection": "close"}
+                response = requests.get(url, params=params, headers=fresh_headers, timeout=timeout)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(0.35 * (attempt + 1))
+    raise last_exc
+
 
 _CACHE: dict = {}
+_LAST_GOOD: dict = {}
 SNAPSHOT_TTL = 20
 INDICES_TTL = 20
 HISTORY_TTL = 120
@@ -154,9 +194,7 @@ def _store_ohlc(symbol: str):
     if _ohlc_for(core)[0]:
         return
     try:
-        response = SESSION.get(f"{PSX_BASE}/company/{core}", timeout=8)
-        if not response.ok:
-            return
+        response = _http_get(f"{PSX_BASE}/company/{core}", timeout=8)
         soup = BeautifulSoup(response.text, "html.parser")
         high, low = _parse_ohlc_from_soup(soup)
         if high and low:
@@ -166,7 +204,7 @@ def _store_ohlc(symbol: str):
         return
 
 
-def _fill_ohlc_now(symbols, workers=8):
+def _fill_ohlc_now(symbols, workers=4):
     need = []
     seen = set()
     for symbol in symbols:
@@ -207,7 +245,7 @@ def _warm_ohlc(symbols):
                 cores.append(core)
         if not cores:
             return
-        with ThreadPoolExecutor(max_workers=16) as pool:
+        with ThreadPoolExecutor(max_workers=6) as pool:
             list(pool.map(_store_ohlc, cores))
         _save_ohlc_disk()
 
@@ -237,6 +275,7 @@ def _cache_get(key: str, ttl: int):
 
 def _cache_set(key: str, value):
     _CACHE[key] = {"ts": time.time(), "value": value}
+    _LAST_GOOD[key] = value
     return value
 
 
@@ -284,65 +323,69 @@ def fetch_snapshot():
         cached["count"] = len(cached["stocks"])
         return cached
 
-    response = SESSION.get(f"{PSX_BASE}/screener", timeout=40)
-    response.raise_for_status()
-    soup = BeautifulSoup(response.text, "html.parser")
-    table = soup.select_one("table")
-    if not table:
-        raise RuntimeError("PSX screener table not found")
+    try:
+        response = _http_get(f"{PSX_BASE}/screener", timeout=35)
+        soup = BeautifulSoup(response.text, "html.parser")
+        table = soup.select_one("table")
+        if not table:
+            raise RuntimeError("PSX screener table not found")
 
-    stocks = []
-    fetched_at = datetime.now(timezone.utc).isoformat()
-    for row in table.select("tbody tr"):
-        cols = [td.get_text(" ", strip=True) for td in row.select("td")]
-        if len(cols) < 6:
-            continue
-        symbol = cols[0]
-        price = _parse_number(cols[4])
-        change_pct = _parse_number(cols[5])
-        market_cap = cols[3]
-        volume = cols[10] if len(cols) > 10 else ""
-        if not _is_tradable(symbol, price, market_cap, volume, change_pct):
-            continue
-        high, low = _ohlc_for(symbol)
-        stocks.append(
-            {
-                "symbol": _core_symbol(symbol),
-                "name": _core_symbol(symbol),
-                "sector": cols[1],
-                "listed_in": cols[2],
-                "market_cap": market_cap,
-                "price": price,
-                "high": high,
-                "low": low,
-                "change": None,
-                "change_pct": change_pct,
-                "volume_avg_30d": volume,
-            }
-        )
+        stocks = []
+        fetched_at = datetime.now(timezone.utc).isoformat()
+        for row in table.select("tbody tr"):
+            cols = [td.get_text(" ", strip=True) for td in row.select("td")]
+            if len(cols) < 6:
+                continue
+            symbol = cols[0]
+            price = _parse_number(cols[4])
+            change_pct = _parse_number(cols[5])
+            market_cap = cols[3]
+            volume = cols[10] if len(cols) > 10 else ""
+            if not _is_tradable(symbol, price, market_cap, volume, change_pct):
+                continue
+            high, low = _ohlc_for(symbol)
+            stocks.append(
+                {
+                    "symbol": _core_symbol(symbol),
+                    "name": _core_symbol(symbol),
+                    "sector": cols[1],
+                    "listed_in": cols[2],
+                    "market_cap": market_cap,
+                    "price": price,
+                    "high": high,
+                    "low": low,
+                    "change": None,
+                    "change_pct": change_pct,
+                    "volume_avg_30d": volume,
+                }
+            )
 
-    listed = {row["symbol"] for row in stocks}
+        listed = {row["symbol"] for row in stocks}
 
-    def _is_right_or_warrant(symbol: str) -> bool:
-        match = re.fullmatch(r"([A-Z0-9]+?)(?:R\d*|[W])", symbol)
-        parent = match.group(1) if match else ""
-        return bool(parent and parent != symbol and parent in listed)
+        def _is_right_or_warrant(symbol: str) -> bool:
+            match = re.fullmatch(r"([A-Z0-9]+?)(?:R\d*|[W])", symbol)
+            parent = match.group(1) if match else ""
+            return bool(parent and parent != symbol and parent in listed)
 
-    stocks = [row for row in stocks if not _is_right_or_warrant(row["symbol"])]
+        stocks = [row for row in stocks if not _is_right_or_warrant(row["symbol"])]
 
-    home_first, warm_order = _home_priority_symbols(stocks)
-    _fill_ohlc_now(home_first)
-    _warm_ohlc(warm_order)
-    _apply_ohlc(stocks)
-    payload = {
-        "source": "PSX Data Portal screener",
-        "source_url": f"{PSX_BASE}/screener",
-        "fetched_at": fetched_at,
-        "count": len(stocks),
-        "cache_seconds": SNAPSHOT_TTL,
-        "stocks": stocks,
-    }
-    return _cache_set("snapshot", payload)
+        home_first, warm_order = _home_priority_symbols(stocks)
+        _fill_ohlc_now(home_first)
+        _warm_ohlc(warm_order)
+        _apply_ohlc(stocks)
+        payload = {
+            "source": "PSX Data Portal screener",
+            "source_url": f"{PSX_BASE}/screener",
+            "fetched_at": fetched_at,
+            "count": len(stocks),
+            "cache_seconds": SNAPSHOT_TTL,
+            "stocks": stocks,
+        }
+        return _cache_set("snapshot", payload)
+    except Exception:
+        if "snapshot" in _LAST_GOOD:
+            return _LAST_GOOD["snapshot"]
+        raise
 
 
 def fetch_indices():
@@ -350,36 +393,40 @@ def fetch_indices():
     if cached is not None:
         return cached
 
-    response = SESSION.get(f"{PSX_BASE}/indices", timeout=25)
-    response.raise_for_status()
-    soup = BeautifulSoup(response.text, "html.parser")
-    indices = []
-    fetched_at = datetime.now(timezone.utc).isoformat()
-    for row in soup.select("table tr"):
-        cols = [td.get_text(" ", strip=True) for td in row.select("td")]
-        if len(cols) < 6:
-            continue
-        name = cols[0].replace("-", "").replace(" ", "").upper()
-        if name not in INDEX_TARGETS:
-            continue
-        current = _parse_number(cols[3])
-        change = _parse_number(cols[4])
-        change_pct = _parse_number(cols[5])
-        indices.append(
-            {
-                "name": name,
-                "current": current,
-                "change": change,
-                "change_pct": change_pct,
-            }
-        )
+    try:
+        response = _http_get(f"{PSX_BASE}/indices", timeout=25)
+        soup = BeautifulSoup(response.text, "html.parser")
+        indices = []
+        fetched_at = datetime.now(timezone.utc).isoformat()
+        for row in soup.select("table tr"):
+            cols = [td.get_text(" ", strip=True) for td in row.select("td")]
+            if len(cols) < 6:
+                continue
+            name = cols[0].replace("-", "").replace(" ", "").upper()
+            if name not in INDEX_TARGETS:
+                continue
+            current = _parse_number(cols[3])
+            change = _parse_number(cols[4])
+            change_pct = _parse_number(cols[5])
+            indices.append(
+                {
+                    "name": name,
+                    "current": current,
+                    "change": change,
+                    "change_pct": change_pct,
+                }
+            )
 
-    payload = {
-        "source": "PSX Data Portal indices",
-        "fetched_at": fetched_at,
-        "indices": indices,
-    }
-    return _cache_set("indices", payload)
+        payload = {
+            "source": "PSX Data Portal indices",
+            "fetched_at": fetched_at,
+            "indices": indices,
+        }
+        return _cache_set("indices", payload)
+    except Exception:
+        if "indices" in _LAST_GOOD:
+            return _LAST_GOOD["indices"]
+        raise
 
 
 def _days_until(value):
@@ -408,12 +455,11 @@ def _tv_extras(core: str):
     fields = "earnings_release_next_date,market_cap_basic,average_volume,description,sector"
     data = {}
     try:
-        response = SESSION.get(
+        response = _http_get(
             TV_SCANNER,
             params={"symbol": f"PSX:{core}", "fields": fields},
             timeout=12,
         )
-        response.raise_for_status()
         parsed = response.json() if response.content else {}
         if isinstance(parsed, dict):
             data = parsed
@@ -430,12 +476,11 @@ def _tv_extras(core: str):
 
 
 def _yahoo_series(ticker: str, yahoo_range: str, interval: str):
-    response = SESSION.get(
+    response = _http_get(
         YAHOO_CHART.format(ticker=ticker),
         params={"interval": interval, "range": yahoo_range},
         timeout=25,
     )
-    response.raise_for_status()
     body = response.json()
     result = (body.get("chart") or {}).get("result") or []
     if not result:
@@ -571,51 +616,50 @@ def fetch_company(symbol: str):
         pass
 
     try:
-        response = SESSION.get(f"{PSX_BASE}/company/{core}", timeout=20)
-        if response.ok:
-            soup = BeautifulSoup(response.text, "html.parser")
-            quote_name = soup.select_one(".quote__name")
-            cleaned = _usable_name(quote_name.get_text(" ", strip=True) if quote_name else "")
-            if cleaned:
-                info["name"] = cleaned.replace(" XD", "").strip()
-            high, low = _parse_ohlc_from_soup(soup)
-            if high and low:
-                info["high"] = high
-                info["low"] = low
-                info["day_high"] = high
-                info["day_low"] = low
-                with _OHLC_LOCK:
-                    _OHLC[core] = {"high": high, "low": low, "ts": time.time()}
-                _save_ohlc_disk()
-            stats_text = _quote_stats_text(soup)
-            ldcp = re.search(r"LDCP\s+([\d,.]+)", stats_text)
-            if ldcp:
-                prev = _parse_number(ldcp.group(1))
-                if prev:
-                    info["previous_close"] = prev
-            vol = re.search(r"Volume\s+([\d,]+)", stats_text)
-            if vol:
-                info["volume"] = vol.group(1)
-            week = re.search(r"52-WEEK RANGE[^\d]*([\d,.]+)\s+[—–\-]+\s+([\d,.]+)", stats_text)
-            if week:
-                week_low, week_high = _parse_number(week.group(1)), _parse_number(week.group(2))
-                if week_high:
-                    info["week52_high"] = week_high
-                    info["week52_low"] = week_low
-            bits = []
-            for sel in [".company__profile", ".profile", "article p"]:
-                for node in soup.select(sel)[:4]:
-                    text = node.get_text(" ", strip=True)
-                    if text and text not in bits and text.lower() not in {"company profile"}:
-                        bits.append(text)
-            if bits:
-                info["profile"] = " ".join(bits)[:800]
-            match = re.search(
-                r"DESCRIPTION\s+([A-Z][A-Za-z0-9&.'\- ]{2,80}?)\s+is ",
-                info.get("profile") or "",
-            )
-            if match:
-                info["name"] = match.group(1).strip()
+        response = _http_get(f"{PSX_BASE}/company/{core}", timeout=20)
+        soup = BeautifulSoup(response.text, "html.parser")
+        quote_name = soup.select_one(".quote__name")
+        cleaned = _usable_name(quote_name.get_text(" ", strip=True) if quote_name else "")
+        if cleaned:
+            info["name"] = cleaned.replace(" XD", "").strip()
+        high, low = _parse_ohlc_from_soup(soup)
+        if high and low:
+            info["high"] = high
+            info["low"] = low
+            info["day_high"] = high
+            info["day_low"] = low
+            with _OHLC_LOCK:
+                _OHLC[core] = {"high": high, "low": low, "ts": time.time()}
+            _save_ohlc_disk()
+        stats_text = _quote_stats_text(soup)
+        ldcp = re.search(r"LDCP\s+([\d,.]+)", stats_text)
+        if ldcp:
+            prev = _parse_number(ldcp.group(1))
+            if prev:
+                info["previous_close"] = prev
+        vol = re.search(r"Volume\s+([\d,]+)", stats_text)
+        if vol:
+            info["volume"] = vol.group(1)
+        week = re.search(r"52-WEEK RANGE[^\d]*([\d,.]+)\s+[—–\-]+\s+([\d,.]+)", stats_text)
+        if week:
+            week_low, week_high = _parse_number(week.group(1)), _parse_number(week.group(2))
+            if week_high:
+                info["week52_high"] = week_high
+                info["week52_low"] = week_low
+        bits = []
+        for sel in [".company__profile", ".profile", "article p"]:
+            for node in soup.select(sel)[:4]:
+                text = node.get_text(" ", strip=True)
+                if text and text not in bits and text.lower() not in {"company profile"}:
+                    bits.append(text)
+        if bits:
+            info["profile"] = " ".join(bits)[:800]
+        match = re.search(
+            r"DESCRIPTION\s+([A-Z][A-Za-z0-9&.'\- ]{2,80}?)\s+is ",
+            info.get("profile") or "",
+        )
+        if match:
+            info["name"] = match.group(1).strip()
     except Exception:
         pass
 
@@ -683,12 +727,11 @@ def fetch_tv_ratings(symbol: str):
             "recommendation_total",
         ]
     )
-    response = SESSION.get(
+    response = _http_get(
         TV_SCANNER,
         params={"symbol": ticker, "fields": fields},
         timeout=15,
     )
-    response.raise_for_status()
     data = response.json() if response.content else {}
     if not isinstance(data, dict):
         data = {}
