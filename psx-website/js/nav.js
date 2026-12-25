@@ -16,7 +16,7 @@ function renderNav() {
 
     document.body.insertAdjacentHTML("afterbegin", `
 <nav class="navbar">
-    <div class="logo">Apex <span>Trend$</span></div>
+    <div class="logo"><a href="index.html"><img src="name-logo.png" alt="Home" style="height:1.56em;max-height:none;width:auto;vertical-align:-0.45em;margin-right:6px;"></a>Apex <span>Trend$</span></div>
     <button class="nav-toggle" type="button" id="navToggle">Menu</button>
     <ul class="nav-links" id="navLinks">
         <li><a href="index.html" class="${page === "index.html" ? "active" : ""}">Home</a></li>
