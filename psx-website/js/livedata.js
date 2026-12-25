@@ -124,7 +124,7 @@ async function fetchJson(path) {
         } catch (error) {
             lastError = error;
             if (error instanceof TypeError) {
-                lastError = new Error("Cannot reach Flask. Keep python app.py running and open http://127.0.0.1:5000/");
+                lastError = new Error("Cannot reach the server rightnow.");
             }
         }
     }
@@ -181,7 +181,7 @@ async function loadLiveStocks() {
         if (!Array.isArray(stocks)) throw new Error(payload.error || "No stock data");
         const note = document.getElementById("sourceNote");
         if (note && payload.fetched_at) {
-            note.textContent = `${payload.count} listings from ${payload.source}. Updated ${new Date(payload.fetched_at).toLocaleString()}`;
+            note.textContent = `Pakistan Stock Exchange benchmark indices. Updated ${new Date(payload.fetched_at).toLocaleString()}`;
         }
         window.__allStocks = stocks;
         const isStocksPage = window.location.href.includes("stocks.html");
@@ -219,7 +219,7 @@ async function loadLiveStocks() {
         if (tbody) {
             tbody.innerHTML = `<tr><td colspan="6">${error.message || "Could not load listings."}</td></tr>`;
         }
-        showBanner(error.message || "Live data failed. Open http://127.0.0.1:5000/ with python app.py running.");
+        showBanner(error.message || "Live market data is temporarily unavailable.");
         console.error(error);
     }
 }
